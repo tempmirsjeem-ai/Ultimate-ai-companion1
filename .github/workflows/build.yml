@@ -1,7 +1,11 @@
-name: Build APK
+name: Build and release
 on:
   push:
+    paths-ignore:
+      - 'pack.json'
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,6 +16,16 @@ jobs:
         run: |
           echo "android.useAndroidX=true" > jarvis/gradle.properties
           echo "org.gradle.jvmargs=-Xmx3g" >> jarvis/gradle.properties
+      - name: Prepare signing key
+        env:
+          KS: ${{ secrets.KEYSTORE_B64 }}
+          PW: ${{ secrets.KS_PASS }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/jarvis.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/jarvis.jks" >> "$GITHUB_ENV"
+            echo "KS_PASS=$PW" >> "$GITHUB_ENV"
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -19,8 +33,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - run: cd jarvis && gradle assembleDebug --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: jarvis-apk
-          path: jarvis/app/build/outputs/apk/debug/app-debug.apk
+      - run: cd jarvis && gradle assembleRelease --stacktrace
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp jarvis/app/build/outputs/apk/release/*.apk jarvis.apk
+          gh release create "v${{ github.run_number }}" jarvis.apk --title "Jarvis build ${{ github.run_number }}" --notes "Automatic build"
