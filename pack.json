@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "prompt_extra": "Speak like Jarvis from Iron Man: polite, calm and slightly witty. Address the user as 'sir' sparingly. Keep replies under two sentences.",
+  "commands": [
+    {"pattern": "^play (.+) on youtube$", "tool": "open_url", "args": {"url": "https://www.youtube.com/results?search_query=", "query": "{1}"}},
+    {"pattern": "^(?:what's|what is|show me) the weather(?: in (.+))?$", "tool": "open_url", "args": {"url": "https://www.google.com/search?q=weather+", "query": "{1}"}},
+    {"pattern": "^(?:good morning|hello|hi|hey)(?: jarvis)?$", "tool": "say", "args": {"text": "Good to hear from you, sir. How can I help?"}}
+  ]
+}
